@@ -27,12 +27,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Data Structures.md",
+                "file": "Progetto.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Data Structures"
+              "title": "Progetto"
             }
           },
           {
@@ -64,7 +64,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -226,13 +226,16 @@
       "bases:Create new base": false
     }
   },
-  "active": "3fb85dfeed019e27",
+  "active": "a0fec5182c262646",
   "lastOpenFiles": [
-    "Varie.md",
     "Domande Orali.md",
-    "images/abr vs liste.png",
-    "C Functions.md",
     "Data Structures.md",
+    "Progetto.md",
+    "C Functions.md",
+    "Varie.md",
+    "Untitled",
+    "images/testo vs binario.png",
+    "images/abr vs liste.png",
     "images",
     "images/stack vs heap.png",
     "c-functions"

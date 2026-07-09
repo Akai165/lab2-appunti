@@ -72,7 +72,7 @@ return buffer;
 Il compilatore potrebbe dare warning ma comunque compilare. Il problema risiede nello **Stack Frame**. 
 Appena la funzione termina, lo Stack Frame viene distrutto o invalidato. Il puntatore ritornato punterà ad una zona di memoria libera, che verrà sovrascritta, portando ad un **Segmentation Fault**
 
-Per risolvere il problema di usa `malloc` perché la memoria nell'heap sopravvive ala fine della funzione e rimane valida finché non si fa `free`
+Per risolvere il problema di usa `malloc` perché la memoria nell'heap sopravvive alla fine della funzione e rimane valida finché non si fa `free`
 
 ## 11) Array di Struct vs Array di Puntatori
 
@@ -153,3 +153,88 @@ clean:
 
 #### ABR
 Partendo dalla radice, tutti i nodi a sinistra sono più piccoli, tutti quelli a destra più grandi. A ogni passo dimezzi gli elementi da controllare. 
+
+
+## 16) File testuali vs File binari(`fwrite` / ``fread``)
+![[testo vs binario.png]]
+ Il file di testo è leggibile con un editor di testo il file binario no a meno di strumenti appositi
+
+#### Prototipi e il `const`
+```c
+size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE* stream);
+size_t fread(void*ptr, size_t size, size_t nbemb, FILE *stream);
+```
+- `fwrite` const void * Legge la ram non la modifica, const per rassicurare
+- `fread` void * Scrive nella ram quindi non può essere const. 
+
+ex. 
+```c
+int numero;
+fread(&numero, sizeof(int), 1, file) //Legge 4 byte dla file dentro `numero`
+```
+
+## 17) `read` vs `fread`
+
+```c
+ssize_t read(int fd, void *buf, size_t count);
+size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
+```
+`read` è come andare alla fonte con un secchio, `fread` è come avere un serbatoio a casa che si riempie in automatico quando sta per svuotarsi.
+
+- `read` è una **system call** definita da POSIX. Quando la usi si va a prendere i dati dal sistema operativo. Usa i file descriptor, che sono numeri interi (`fd`). Non è bufferizzata, il che crea problemi quando si parla di chiedere per tante volte 1 singolo byte al sistema operativo. 
+- `fread` è una funzione della libreria standard del C. Usa i file pointer (`FILE *`) e utilizza un buffer. L'utilizzo del buffer ci permette nel caso bisogni riprendere più volte un singolo byte, di non richiederlo ogni volta al sistema operativo ma averlo salvato in ram ci permette di diminuire il tempo di esecuzione. Restituisce il numero di elementi letti (non necessariamente di byte) 
+
+## 18) Le Pipe (con e senza nome)
+
+Le pipe sono canali di comunicazione unidirezionali gestiti dal kernel (in RAM).
+
+#### Pipe senza nome (`pipe`)
+Usate solo tra processi imparentati (padre-figlio) in quanto appunto senza nome e impossibile da trovare in ram per processi esterni.
+```c
+#include <unistd.h>
+int pipe(int pipedef[2]);
+```
+`return` 0 successo, -1 errore
+Parametri:
+- `pipedef[0]` Lato di LETTURA
+- `pipedef[1]` Lato di SCRITTURA
+``pipedef`` non è altro che decidere quale dei 2 processi ha in mano la scrittura dei dati e quale dei 2 ha in mano la lettura. 
+
+Esempio di lettura del figlio e scrittura del padre:
+```c
+if(pid == 0) { //figlio
+	close(fd[1]); //non mi serve la maniglia di scrittura quindi la chiudo
+	read(fd[0], buffer, sizeof(buffer)); //leggo 
+	close(fd[0]); //chiudo la maniglia di lettura
+} else {
+	close(fd[0]); //non mi serve la maniglia di lettura quindi la chiudo
+	write(fd[1], messaggio, stlen(messaggio) + 1); //scrivo
+	close(fd[1]); //chiudo la maniglia di scrittura
+	wait(NULL);
+}
+```
+
+#### Sincronizzazione su pipe senza nome
+- `read` su pipe vuota si blocca finché non arriva un dato
+- `write` su pipe piena si blocca finché non si libera spazio nel buffer
+Scritture piccole sono atomiche (garantite indivisibili)
+
+**N.B.** se una pipe non viene chiusa da entrambe le parti correttamente, il programma va in stallo (`deadlock`)
+
+## Pipe con nome (Named Pipes / FIFO)
+
+Al contrario di quelli senza nome, per far parlare 2 processi non imparentati essi creano un file speciale visibile nel File System. Chiunque conosca il percorso può scriverci e leggerci.
+
+#### `mkfifo` (differenza tra `man 1 e man 3`)
+- `man 1 mkfifo` comando da terminale (ex. `mkfifo mia_pipe`)
+- `man 3 mkfifo` funzione in C (libreria) da usare nel codice (vedi il prototipo sotto)
+
+```c
+#include <sys/stat.h>
+int mkfifo(const char *pathname, mode_t mode)
+```
+`return` 0 successo, -1 errore
+Parametri:
+- `pathname` percorso del file FIFO da creare
+- `mode` permessi di creazione (soggetti alla umask)
+Le pipe con nome sono strumenti di sincronizzazione manuale. Se un processo apre la pipe per scrivere, il sistema operativo metterà in pausa il programma A finché non arriverà un programma B ad aprire la stessa pipe per leggere e viceversa. 

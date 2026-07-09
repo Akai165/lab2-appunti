@@ -1,6 +1,6 @@
 ## `perror()`
 
-Stampa un messaggio di errore su stderr seguito da una descrizione. Si basa sulla variabile globale `errno`
+Stampa un messaggio di errore su stderr seguito da una descrizione. Si basa sulla variabile globale `errno` che contiene il codice specifico di un errore. 
 ```c
 void perror(const char *msg) -> msg:string
 ```
@@ -121,6 +121,10 @@ La chiamata crea un processo figlio duplicando il processo padre. Il padre deve 
 ```c
 pit_t fork(void);
 ```
+la funzione ha vari valori di ritorno:
+- *Al padre*: PID del figlio (intero positivo)
+- *Al figlio*: 0, per conoscere il PID bisogna usare `getpid()`
+- *Errore*: -1 al padre, nessun figlio creato.
 
 ## `exit() e wait()`
 
@@ -141,6 +145,18 @@ void exit(int status);
     - * 0 qualsiasi figlio nello stesso gruppo di processi
 - *status* puntatore dove viene memorizzato il codice di uscita
 - *options* opzioni aggiuntive
+
+## `waitpid()`
+
+Si utilizza per fare il ``wait`` per un PID specifico
+```c
+#include <sys/wait.h>
+pid_t waitpid(pid_t pid, int *wstatus, int options);
+```
+Parametri:
+- `pid` -1 = qualsiasi figlio (identico a `wait`)
+- `wstatus` puntatore all'intero dove verrà salvato lo stato di uscita
+- `options` opzioni aggiuntive per il wait (ex. `WNOHANG` non bloccante, se il figlio non è terminato restituisce 0 senza bloccarsi). 
 
 ## `execl()`
 
