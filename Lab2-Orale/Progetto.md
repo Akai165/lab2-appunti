@@ -199,8 +199,235 @@ Procedimento:
 5) In caso di fallimento nella ricerca sblocco il `mutex` e ritorno `NULL`
 
 ## `rimuovi_da_hash()`:
+```c
+arco *rimuovi_da_hash(grafo *g, int u, int v, int hashPrime)
+```
+La funzione cerca n arco specifico dati i 2 nodi collegati all'interno della tabella hash. Se lo trova lo scollega in modo thread safe, e lo restituisce al chiamante isolato. se non esiste non tocca nulla e restituisce `NULL`
+Return: 
+- `arco`: la funzione restituisce l'arco isolato dalla tabella hash
+Parametri: 
+- `grafo *g`: il grafo dal quale andrò a prendere la tabella hash
+- `u, v`: nodi collegati dal presunto arco
+- `hashPrime`: variabile per muoversi all'interno della tabella hash
+Procedimento: 
+1) controllo entrambe le direzioni usando l'array direzioni, esattamente come in [[Progetto#`cerca_arco()` | cerca_arco()]]
+2) per ognuna delle direzioni estraggo i nodi della direzione corrente, calcolo l'indice dove dovrebbe trovarsi l'arco ([[Progetto#``hash_arco()`` | hash_arco()]]) e trovo il mutex corrispondente a quella zona della tabella. 
+3) Faccio il lock sul mutex 
+4) Preparo le variabili di scorrimento della tabella hash
+5) faccio esplorazione della tabella hash finché non trovo i nodi che mi servono, procedo con lo sgancio
+6) se `prev==NULL` allora la tabella diventa il nodo successivo (sgancio dalla testa)
+7) Altrimenti dico che il puntatore `next` del nodo precedente punterà al nodo successivo. Così facendo ho sganciato il puntatore. 
+8) Metto `curr->next = NULL`
+9) Sblocco il mutex
+10) ritorno il nodo. 
 
+## `rimuovi_da_vicini()`
+```c
+void rimuovi_da_vicini(elemento **vicini, int nodo, int target)
+```
+La funzione serve per rimuovere un nodo dalla lista di adiacenza. 
+Return: 
+ - `void` in quanto tutto è gestito tramite puntatori (modifica sull'indirizzo di memoria direttamente)
+ Parametri: 
+ - `elemento **vicini`: puntatore ad array vicini (array di puntatori di tipo elemento)
+ - `int nodo`: indice dell'array da cui partire
+ - `int target`: indice del nodo che vogliamo eliminare
+ Procedimento: 
+ 1) Preparo gli elementi per lo scorrimento della lista
+ 2) Scorro la lista finché non trovo che l'id del nodo corrente è uguale al target (`if(curr->id == target`)
+ 3) Se è il primo elemento, metto la testa come il secondo nodo
+ 4) Altrimenti faccio taglia e cuci come in tutte le liste concatenate
+ 5) Libero con `free` il nodo da eliminare
+## `bfs()`
+```c
+nodo_lista *bfs(elemento **vicini, int start, int escludi, int num_nodi)
+```
+La funzione parte da un nodo (`start`) e poi esegue la `bfs` i tutto il grafo. la bfs viene fatta esclusivamente attraverso archi della msf e prende tutti i nodi in una lista e lirestituisce. Questa funzione è di supporto alla funzione [[Progetto#cancella_arco() | cancella_arco()]] per capire chi è rimasto collegato ad u e trovare un eventuale arco nuovo per il collegamento tramite bfs. 
+Return: 
+- ``nodo_lista *`` la funzione restituisce un puntatore alla testa di una lista concatenata (i nuovi archi dopo la bfs). 
+Parametri: 
+- `elemento **vicini` array di liste di adiacenza 
+- `int start, int escludi`: nodo di inizio della bfs e nodo da escludere dalla bfs
+- `int num_nodi`: Dato per la creazione di array temporanei
+Procedimento: 
+1) Per implementare  la bfs inizio creando una lista di nodi da visitare (la coda) e una lista di nodi visitati. 
+2) Faccio il ciclo che itera finché c'è un nodo in coda (`testa` < `fondo`)
+3) Costruisco la lista dei risultati tramite una `malloc`. Appena un nodo viene preso dalla bfs viene anche inserito nella lista finale. Se la lista è vuota diventa il capo della lista altrimenti aggiungo in coda. (ho un puntatore all'inizio e uno alla fine della lista)
+4) Esploro i nodi vicini del nodo corrente. Se non sono parte della msf non li considero, se il nodo è quello da escludere, allora lo escludo, se è dentro l'array di nodi già visitati allora lo escludo. 
+5) Aggiungo il nodo vicino alla lista dei visitati e alla coda della lista. 
+6) Pulizia di tutta la memoria allocata dinamicamente
 
+## `free_lista()`
+```c
+void free_lista(nodo_lista *lista)
+```
+Funzione basica di supporto per la cancellazione di una lista
+Parametri:
+- ``nodo_lista *lista``: puntatore alla testa della lista
+Procedimento:
+Finché esiste un nodo vaildo nella lista, lo salvo all'interno di una variabile temporanea, metto la lista come elemento successivo e cancello il nodo corrente
 
+## `print_lista()`
+```c
+void print_lista(nodo_lista *lista, const char *nome_lista)
+```
+Funzione basica di supporto per la stampa di una lista, funzione non utilizzata all'interno del codice ma rimasta lì per debugging. 
 
-## `rimuovi_da_hash()`dsdsadsadsadasdsadsadsadasdsadsadas
+## `min_arc_between()`
+```c
+void min_arc_between(grafo *g, nodo_lista *Lu, nodo_lista *Lv, bool *in_Lv, int *best_weight, int *best_u, int *best_v, int hashPrime, arco **best)
+```
+Funzione di supporto per la rimozzione di archi. Quando rimuovo un arco facente parte della MSF, il grafo si spezza in 2 componenti connesse separate ``Lu`` e ``Lv``.  Questa funzione ha il compito di cercare l'arco sostitutivo più economico in peso che ricollega queste 2 metà, riparando la MSF quando possibile. 
+Return: 
+- nessun return effettivo, vengono cambiati tramite puntatori le variabili 
+- `int *best_weight int *best_u int *best_v`: aggiornando il peso minimo trovato e i nodi di partenza
+- `arco best` doppio puntatore che indica l'arco principale che andrà a sostituire quello eliminato. 
+Parametri: 
+- `grafo *g`: puntatore dal quale estrarremo le componenti che ci servono 
+- `nodo_lista *Lu e nodo_lista *Lv`: Puntator alle due liste concatenate che contengono i nodi delle due sotto-componenti
+- `bool &in_Lv`: Array booleano mappato sugli ID dei nodi. Serve per poter controllare in O(1) se un nodo appartiene ad una componente `Lv` senza doverla scorrere ogni volta
+- `int hashPrime`: Intero passato per valore, serve alla funzione hash 
+Procedimento: 
+1) Ciclo di navigazione in Lu
+2) Sottociclo di navigazione di ogni nodo vicino ad ogni nodo di `Lu` (esploro la sua lista di adiacenza)
+3) L'arco ci interessa solo se attraversa Lu e arriva in Lv, Se il nodo vicino non è il Lv, allora lo salto immediatamente
+4) Se l'arco attraversa il taglio, controllo se il migliore visto per ora. 
+5) In caso positivo aggiorno i miei valori, altrimenti niente. 
+
+## `cancella_arco()` IMPORTANTISSIMA
+```c
+void cancella_arco(grafo *g, int u, int v, int hashPrime, size_t *archi_count, arco *a)
+```
+Funzione principale per la cancellazione di un arco. Rimuove l'arco dal grafo, controlla in caso fosse nella MSF se è possibile recuperare un altro nodo da aggiungere ad una nuova MSF per non permettere di creare più componenti connesse separate, in caso aggiornando le cCon
+Return: 
+- void in quanto va ad agire su gli elementi direttamente tramite i puntatori
+Parametri: 
+- `grafo *g`: grafo dalla quale andrò a prendere la tabella hash, numero delle coCo, costo Msf ecc
+- `int u, int v`: nodi connessi al quale devo levare l'arco 
+- `int hashPrime`: variabile per muoversi all'interno della tabella hash
+- ``size_t *archi_count``: puntatore per modificare direttamente il numero di archi presenti
+- `arco *a`: arco da eliminare
+Procedimento:
+1) Controllo del cappio, Se i nodi sono uguali, allora stampo semplicemente l'operazione. 
+2) Segno le variabili importanti come il peso dell'arco rimosso e se era dentro la MSF. 
+3) Eseguo la funzione [[Progetto#`rimuovi_da_hash()` | rimuovi_da_hash()]] per rimuovere l'arco dalla tabella hash. 
+4) faccio il free dell'arco rimosso. 
+5) Rimuovo l'arco dalla tabella delle componenti connesse 2 volte, una per `u` e una per `v`
+6) Diminuisco di 1 il conto degli archi totali 
+7) Se l'arco non era nella MSF allora faccio il print dell'operazione e finisco la funzione
+8) Se non lo era, bisogna ricalcolare un bel po' di cose. 
+9) Levo al costo totale della MSF il peso dell'arco appena rimosso, 
+10) Faccio [[Progetto#`bfs()` | bfs()]] per scoprire le liste di adiacenza di tutti i nodi connessi a U e a V, questo mi servirà per trovare eventualmente un nodo sostitutivo da mettere dentro la MSF
+11) Creo un array booleano per scoprire se un nodo è presente dentro Lv (mi servirà per accederci in O(1)). 
+12) Chiamo la funzione [[Progetto#`min_arc_between()`]] per scoprire se esiste un altro arco che colleghi le 2 componenti. 
+13) Se il grafo è spezzato (`NULL`) allora le 2 metà sono isolate, aumento il numero `numCoCo` e aggiorno l'array CCon e cambio l'id minimo di Lu e Lv per identificare la loro singola componente connessa. 
+14) Se il grafo ha un nuovo nodo da aggiungere alla MSF, lo promuovo mettendo il suo campo `msf` a `true`. 
+15) Stampo l'operazione 
+16) Faccio la pulizia di tutte le strutture dati temporanee. 
+
+## `leggi_operazioni`
+Funzione usata prima per la lettura delle operazioni. Ora non è più utilizzata
+## `makeSet()` (Union-Find)
+```c
+void makeSet(int out_parenti[], int out_rank[], int num_nodi)
+```
+Prepara il terreno per kruskal. Serve per prendere tutti i nodi del grafo e metterli ognuno dentro una scatola a parte. Ogni nodo diventa capo di se stesso (servirà per la union-find visto che kruskal facendo così può non dover prendere ogni volta una bfs per scoprire se si crea un ciclo, ma basta trovare 2 nodi che hanno lo stesso parente. 
+Parametri:
+- ``int out_parenti[]``: array di interi dove verrà inserito il padre di ogni nodo
+- `int out_rank[]`: array di interi per stimare la profondità dell'albero che si crea unendo i nodi (inizialmente 0 per tutti)
+- `int num_nodi` numero di nodi del grafo 
+Procedimento:
+- Ciclo for per ogni nodo
+- Metto che ogni nodo è parente di se stesso
+- Inizializzo il suo rank a 0 
+
+## `compare_pesi()`
+```c
+int compare_pesi(const void *a, const void *b)
+```
+La funzione è la funzione in parametro al qsort, serve per permettere quando mettiamo in ordine gli archi, di capire chi viene prima e chi viene dopo. 
+La funzione prende come parametri 2 puntatori generici ad a e b per gestire vari dati. 
+Procedimento: 
+1) faccio il casting ad arco per i 2 parametri
+2) Se il peso di a è minore, allora return -1
+3) se il peso di b è minore, allora return 1
+4) se sono uguali, return 0
+
+## `find()`
+```c
+int find(int id, int parenti[])
+```
+La funzione insieme a [[Progetto#`makeSet()` (Union-Find) | make_set()]] e a [[Progetto#`union_sets()`]] forma la Union-Find
+Quando kruskal andrà a scorrere l'elengo di archi ordinati dal più leggero al più pesante, prende un arco collegato tra u e v. Find ci serve per trovare se quell'arco trova un ciclo chiuso usando questa funzione per trovare i parenti dei nodi. 
+Parametri: 
+- `int id` l'id del nodo di cui vogliamo il parente
+- `int parenti[]` l'array con memorizzati tutti i parenti dei nodi
+Procedimento: 
+1) Se l'id padre è lo stesso dell'id nodo, allora ritorno l'id
+2) Altrimenti faccio una chiamata ricorsiva con find ad ogni parente del nodo fino a trovare il parente principale. 
+3) `parenti[id] = find(..)` è utilizzato per la path compression. In questo modo otteniamo sempre non il genitore del nodo ma il capostipite dell'albero. 
+
+## `union_sets()`
+```c
+void union_sets(int u, int v, int parenti[], int rank[])
+```
+La funzione fa parte della Union-Find. Se 2 nodi non sono collegati, questa funzione li collega. 
+Questa funzione serve per unire 2 gruppi in uno solo usando il rank (altezza dell'albero parentale). Per garantire che l'albero finale rimanga il più piatto possibile. 
+Parametri: 
+- `int u e v`: Interi passati per valore, Sono gli id dei nodi da collegare con un arco
+- `int parenti[]` Array di mappatura del padre per ogni nodo
+- `int rank[]` Array di altezza del sotto albero. 
+Procedimento: 
+1) Chiamata alla `find` per trovare i genitori primordiali di ogni nodo
+2) Se i genitori sono uguali, interrompo la funzione
+3) Caso A: `rank[gen1] > rank[gen2]`. gen1 è più alto e robusto, allora prendo gen 2 e lo attacco sotto gen1 (`parenti[gen2] = gen1`). Altezza totale non cambia quindi non aggiorno il rank. 
+4) Caso B: `rank[gen1] < rank[gen2]` opposto al caso A
+5) Caso C: pareggio, attacco gen2 a gen1, non cambia assolutamente niente nell'ordine. Avendo però attacato un albero alto X sotto un altro albero alto X, l'albero sarà un pochino più profondo, aumento il rank. 
+
+## `kruskal()`
+```c
+void kruskal(arco archi[], size_t archi_count, int parenti[], int rank[], long *costoMsf)
+```
+Funzione principale per il calcolo della MSF. Prende tutti gli archi del grafo ,già ordinati tramite qsort, e decide greedy quale tenere e quali scartare. Unendo più nodi possibili con il minor peso possibile senza creare cicli. 
+Parametri:
+- `arco archi[]` array con tutti gli archi sortati. 
+- `size_t archi_count` variabile di tipo `size_t`, il numero totale di archi nel grafo. 
+- `parenti[] e rank[]` sono due array di interi, che compongono la Union-Find. 
+- `long *costoMSF` variabile puntatore che cambierà il costo della MSF senza doverlo far ritornare. 
+Procedimento:
+1) Ciclo principale scorrendo tutti gli archi dell'array di archi. 
+2) Controllo i genitori di u e v
+3) Se sono diversi, metto l'arco nella msf e aggiorno i campi costoMsf e faccio la union_sets
+## `main()`
+Funzione principale relativa al progetto. 
+Procedimento: 
+1) Controllo degli argometni con [[C Functions#`getopt()`]]
+2) Lettura del file e applicazione di kruskal dopo aver inizializzato il grafo, parenti, rank e aver fatto il set. 
+3) Allocazione tabella hash
+4) Allocazione lista adiacenti
+5) Sviluppo delle componenti connesse
+6) Calcolo numero componenti connesse
+7) Popolamento finale del grafo. 
+8) Allocazione mutex, e variabili di condizione
+9) preparazione del buffer
+10) creo un array di thread consumatori
+11) apro il file delle operazioni e lo metto in produci (buffer)
+12) termino mettendo l'operazione sentinella e faccio il join per aspettare tutti i consumatori
+13) Aggiorno le statistiche finali (posizioni non vuote tabella hash, lunghezza massima, archi totali)
+14) Ricalcolo il numero di componenti connesse 
+15) Ricalcolo la MSF
+16) Output finale
+17) Liberazione della memoria
+
+# MACRO 
+## PUSH
+Macro creata per simulare il push in un array come in linguaggi di programmazione a più altro livello
+Procedimento:
+1) Controllo se il numero di elementi attuali ha raggiunto o superato il limite dell'array
+2) Se lo spazio è finito raddoppio la capacità attuale dell'array, se partiva da 0 imposto a 10
+3) Uso la funzione realloc per chiedere al sistema operativo più memoria usanto puntatori temporanei
+4) Se la ram dovesse essere finita, la macro stampa un messaggio di exit failure
+5) Se tutto è andato bene, aggiorno il puntatore dell'array originale, inserendo il nuovo valore value nella posizione corretta e aumento di uno il contatore count
+Utile per un codice più pulito e sicura 
+
+Vien chiamata passando come parametro array, count di elementi, capacità dell'array e l'arco da inserire nell'array. Così viene effettuata sia la riallocazione che l'inserimento tutto insieme
