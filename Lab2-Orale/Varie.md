@@ -299,4 +299,35 @@ int sem_unlink(const char *name)
 Rimuove immediatamente il file dal system virtuale `dev/shm` impedendo che nuovi processi possano fare `sem_open` su quel nome
 La struttura dati nel kernel non viene deallocata finché tutti i processi che hanno già il semaforo aperto non chiamano `sem_close`
 
-## 21) Segnali - Interruzioni Software asincrone
+## 21) Masks
+Le mask vengono utilizzate nel caso abbiamo più variabili bool da dover salvare, e le raggruppiamo in singoli byte (fino a 8 variabili bool in questo modo)
+```c
+#define VELENO (1 << 0) // posizione 0
+#define VOLO (1 << 1) // posizione 1
+#define INVISIBILE(1 << 2) // posizione 2
+
+unsigned char stato = 0;
+```
+
+Per operare sulle variabili appena create vado ad usare l'operatore OR
+```c
+stato |= VOLO;
+```
+
+## Sigmask
+`sigmask` è il modo in cui applichiamo le mask ma relative ai segnali. 
+Al posto di usare gli unsigned char come prima, linux usa un dato speciale chiamato `sigset_t`
+È una maschera di bit un pochino più grande (64 bit vs 8bit) dove ogni interruttore corrisponde ad un segnale diverso.
+Quando un interruttore è acceso, significa che quel segnale è bloccato. Se il sistema operativo prova a mandarti quel segnale, non interrompe il programma ma lo mette in coda finché no si spegne l'interruttore. 
+
+
+Esistono delle variabili semplici per la gestione di questi segnali. 
+- `sigempty(&maschera`: equivalente di stato = 0
+- `sigfileset(&maschera)`: accende tutti gli interruttori
+- `sigaddset(&maschera, SIGINT)` equivale ad accendere un segnale specifico
+- `sigdelset(&maschera, SIGINT)` equivale a rimuovere un segnale specifico. 
+Per applicare poi le modifiche alla maschera che abbiamo creato, utilizziamo `sigprocmask()`
+`sigwaitinfo()` Viene usato solamente dopo aver bloccato la maschera con `sigprocmask()`, altrimenti non ci saranno modifiche varie. 
+Passo la maschera alla funzione come parametro, quando chiamo la funzione, il programma si mette in pausa e i addormenta finché non arriva uno dei segnali indicati nella maschera. Appena ne arriva uno, il programma si sveglia e rimuove il segnale dalla coda e ricomincia. 
+
+Si chiama con info perché è la versione investigatori. Oltre alla maschera passo anche una struttura dati chiamata `siginfo_t`. Il sistema operativo la riempie di dettagli succulenti su quello che è successo (PID processo che ha inviato il segnale, Utente, Perché, dati allegati )
