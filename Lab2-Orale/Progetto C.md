@@ -10,21 +10,21 @@ Parametri:
 - `bool msf`: variabile booleana per l'appartenenza alla msf dell'arco
 - 'struct  arco * next' : puntatore all'arco successivo
 
-Questa struct serve per la memorizzazione degli archi all'interno della linked list. Il next qua viene usato per la gestione delle collisioni all'interno della tabella hash (collisioni gestite mediante il concatenamento). Viene usato all'interno di [[Progetto#`cerca_arco()` | cerca_arco()]] e [[Progetto#`rimuovi_da_hash()` | rimuovi_da_hash()]]
+Questa struct serve per la memorizzazione degli archi all'interno della linked list. Il next qua viene usato per la gestione delle collisioni all'interno della tabella hash (collisioni gestite mediante il concatenamento). Viene usato all'interno di [[Progetto C#`cerca_arco()`| cerca_arco()]] e [[Progetto C#`rimuovi_da_hash()`| rimuovi_da_hash()]]
 
 ## `elemento`
 Rappresenta un nodo del grafo all'interno della linked list. Questa struct serve anche poi per trovare l'arco minimo nel caso 2 componenti connesse si elimino a vicenda durante la cancellazione di un arco.
 
 Parametri:
 - `int id`: indice del nodo
-- `int w` peso del nodo, usata nella funzione [[Progetto#min_arc_between() | min_arc_between()]]. Serve per memorizzare il ponte migliore trovato per iterazione. 
-- `bool msf` presenza del nodo nella bfs. Viene usato all'intero della funzione [[Progetto#bfs() | bfs()]]. Serve come trucco per la bfs per esplorare il grafo solo in nodi attaccati tra di loro, non andando a considerare componenti connesse esterne alla BFS principale (esempio il nodo 0 quando non specificato). Viene usato anche dentro [[Progetto#cancella_arco() | cancella_arco()]] per quando troviamo strade alternative.
+- `int w` peso del nodo, usata nella funzione [[Progetto C#min_arc_between()| min_arc_between()]]. Serve per memorizzare il ponte migliore trovato per iterazione. 
+- `bool msf` presenza del nodo nella bfs. Viene usato all'intero della funzione [[Progetto C#bfs()| bfs()]]. Serve come trucco per la bfs per esplorare il grafo solo in nodi attaccati tra di loro, non andando a considerare componenti connesse esterne alla BFS principale (esempio il nodo 0 quando non specificato). Viene usato anche dentro [[Progetto C#cancella_arco()| cancella_arco()]] per quando troviamo strade alternative.
 
 ## `grafo`
 La struct principale del programma. Rappresenta il grafo nella sua interezza, con ogni parametro che rappresenta un elemento del grafo. Gli elementi della struct si dividono in 2 parti principali, dati e thread. I dati sono tutto ciò che deve essere segnato dal grafo e le cose che verranno modificate durante le operazioni di modifica. I thread è tutto ciò che ci serve per la gestione del multithreading durante le operazioni su se stesso. 
 
 #### Dati:
-- `arco **gHash`: tabella hash di tipo [[Progetto#`arco` | arco]], è un array di liste di archi.  Utilizzato per la possibilità di accedere agli archi in velocità O(1) (Doppio puntatore ad un puntatore) 
+- `arco **gHash`: tabella hash di tipo [[Progetto C#`arco`| arco]], è un array di liste di archi.  Utilizzato per la possibilità di accedere agli archi in velocità O(1) (Doppio puntatore ad un puntatore) 
 - `elemento **vicini`: array di liste di adiacenza. Per ogni nodo indica a quale nodo è connesso e quanto costa l'arco per connetterli (servirà poi per tutte le operazioni sul grafo)
 - `int *cCon`: array di componenti connesse (per ogni nodo ti da un numero, questo è il "capostipite" della cCon a cui appartiene il nodo)
 - `int numCoCo`: numero delle componenti connesse (servirà per le statistiche e verrà aggiornato in caso di operazioni che dividono componenti).
@@ -99,7 +99,7 @@ Procedimento:
 3) Controllo dei dati, controllo che tutti i dati siano legali e non corrotti (oppure che siano addizioni di archi avendo il progetto ridotto). 
 4) Lock sul mutex delle componenti connesse
 5) Controllo se altre persone stanno lavorando sui 2 nodi, in caso affermativo mi metto a dormire con cond_wait, altrimenti procedo a mettere il busy a true
-6) Se l'operazione è di tipo rimozione (`-`) allora cerco l'arco con la funzione [[Progetto#`cerca_arco()` | cerca_arco()]], se l'elemento è trovato, allora procedo con la funzione [[Progetto#cancella_arco() | cancella_arco()]]. 
+6) Se l'operazione è di tipo rimozione (`-`) allora cerco l'arco con la funzione [[Progetto C#`cerca_arco()`| cerca_arco()]], se l'elemento è trovato, allora procedo con la funzione [[Progetto C#cancella_arco()| cancella_arco()]]. 
 7) Prendo il lock sull'array busy per non creare collisioni trai thread
 8) Tolgo tutti i cartelli dalle componenti connesse che stavo utilizzando
 9) Faccio il broadcast per la fine dell'uso della variabile cond_coco
@@ -142,7 +142,7 @@ int primo_non_superiore(int n)
 ```
 La funzione prende in input un numero di partenza, e se non è già primo, controlla tutti i numeri precedenti fino a che non trova un numero primo. Quel numero sarà poi usato per tutti i calcoli riguardo la tabella hash. 
 Procedimento:
-1) Semplice ciclo while con dentro la funzione [[Progetto#`is_prime()` | is_prime()]] con contatore che decrementa di 1 ogni iterazione. 
+1) Semplice ciclo while con dentro la funzione [[Progetto C#`is_prime()`| is_prime()]] con contatore che decrementa di 1 ogni iterazione. 
 
 ## `is_prime()`
 ```c
@@ -210,8 +210,8 @@ Parametri:
 - `u, v`: nodi collegati dal presunto arco
 - `hashPrime`: variabile per muoversi all'interno della tabella hash
 Procedimento: 
-1) controllo entrambe le direzioni usando l'array direzioni, esattamente come in [[Progetto#`cerca_arco()` | cerca_arco()]]
-2) per ognuna delle direzioni estraggo i nodi della direzione corrente, calcolo l'indice dove dovrebbe trovarsi l'arco ([[Progetto#``hash_arco()`` | hash_arco()]]) e trovo il mutex corrispondente a quella zona della tabella. 
+1) controllo entrambe le direzioni usando l'array direzioni, esattamente come in [[Progetto C#`cerca_arco()`| cerca_arco()]]
+2) per ognuna delle direzioni estraggo i nodi della direzione corrente, calcolo l'indice dove dovrebbe trovarsi l'arco ([[Progetto C#``hash_arco()``| hash_arco()]]) e trovo il mutex corrispondente a quella zona della tabella. 
 3) Faccio il lock sul mutex 
 4) Preparo le variabili di scorrimento della tabella hash
 5) faccio esplorazione della tabella hash finché non trovo i nodi che mi servono, procedo con lo sgancio
@@ -242,7 +242,7 @@ Return:
 ```c
 nodo_lista *bfs(elemento **vicini, int start, int escludi, int num_nodi)
 ```
-La funzione parte da un nodo (`start`) e poi esegue la `bfs` i tutto il grafo. la bfs viene fatta esclusivamente attraverso archi della msf e prende tutti i nodi in una lista e lirestituisce. Questa funzione è di supporto alla funzione [[Progetto#cancella_arco() | cancella_arco()]] per capire chi è rimasto collegato ad u e trovare un eventuale arco nuovo per il collegamento tramite bfs. 
+La funzione parte da un nodo (`start`) e poi esegue la `bfs` i tutto il grafo. la bfs viene fatta esclusivamente attraverso archi della msf e prende tutti i nodi in una lista e lirestituisce. Questa funzione è di supporto alla funzione [[Progetto C#cancella_arco()| cancella_arco()]] per capire chi è rimasto collegato ad u e trovare un eventuale arco nuovo per il collegamento tramite bfs. 
 Return: 
 - ``nodo_lista *`` la funzione restituisce un puntatore alla testa di una lista concatenata (i nuovi archi dopo la bfs). 
 Parametri: 
@@ -310,16 +310,16 @@ Parametri:
 Procedimento:
 1) Controllo del cappio, Se i nodi sono uguali, allora stampo semplicemente l'operazione. 
 2) Segno le variabili importanti come il peso dell'arco rimosso e se era dentro la MSF. 
-3) Eseguo la funzione [[Progetto#`rimuovi_da_hash()` | rimuovi_da_hash()]] per rimuovere l'arco dalla tabella hash. 
+3) Eseguo la funzione [[Progetto C#`rimuovi_da_hash()`| rimuovi_da_hash()]] per rimuovere l'arco dalla tabella hash. 
 4) faccio il free dell'arco rimosso. 
 5) Rimuovo l'arco dalla tabella delle componenti connesse 2 volte, una per `u` e una per `v`
 6) Diminuisco di 1 il conto degli archi totali 
 7) Se l'arco non era nella MSF allora faccio il print dell'operazione e finisco la funzione
 8) Se non lo era, bisogna ricalcolare un bel po' di cose. 
 9) Levo al costo totale della MSF il peso dell'arco appena rimosso, 
-10) Faccio [[Progetto#`bfs()` | bfs()]] per scoprire le liste di adiacenza di tutti i nodi connessi a U e a V, questo mi servirà per trovare eventualmente un nodo sostitutivo da mettere dentro la MSF
+10) Faccio [[Progetto C#`bfs()`| bfs()]] per scoprire le liste di adiacenza di tutti i nodi connessi a U e a V, questo mi servirà per trovare eventualmente un nodo sostitutivo da mettere dentro la MSF
 11) Creo un array booleano per scoprire se un nodo è presente dentro Lv (mi servirà per accederci in O(1)). 
-12) Chiamo la funzione [[Progetto#`min_arc_between()`]] per scoprire se esiste un altro arco che colleghi le 2 componenti. 
+12) Chiamo la funzione [[Progetto C#`min_arc_between()`]] per scoprire se esiste un altro arco che colleghi le 2 componenti. 
 13) Se il grafo è spezzato (`NULL`) allora le 2 metà sono isolate, aumento il numero `numCoCo` e aggiorno l'array CCon e cambio l'id minimo di Lu e Lv per identificare la loro singola componente connessa. 
 14) Se il grafo ha un nuovo nodo da aggiungere alla MSF, lo promuovo mettendo il suo campo `msf` a `true`. 
 15) Stampo l'operazione 
@@ -357,7 +357,7 @@ Procedimento:
 ```c
 int find(int id, int parenti[])
 ```
-La funzione insieme a [[Progetto#`makeSet()` (Union-Find) | make_set()]] e a [[Progetto#`union_sets()`]] forma la Union-Find
+La funzione insieme a [[Progetto C#`makeSet()` (Union-Find)| make_set()]] e a [[Progetto C#`union_sets()`]] forma la Union-Find
 Quando kruskal andrà a scorrere l'elengo di archi ordinati dal più leggero al più pesante, prende un arco collegato tra u e v. Find ci serve per trovare se quell'arco trova un ciclo chiuso usando questa funzione per trovare i parenti dei nodi. 
 Parametri: 
 - `int id` l'id del nodo di cui vogliamo il parente
