@@ -238,3 +238,65 @@ Parametri:
 - `pathname` percorso del file FIFO da creare
 - `mode` permessi di creazione (soggetti alla umask)
 Le pipe con nome sono strumenti di sincronizzazione manuale. Se un processo apre la pipe per scrivere, il sistema operativo metterà in pausa il programma A finché non arriverà un programma B ad aprire la stessa pipe per leggere e viceversa. 
+
+## 19) Memoria Condivisa
+Le pipe sono lente perché devono fare read e write di continuo, La memoria condivisa leva uqwesto problema mappando una zona di RAM direttamente nello spazio di indirizzamento di due processi. 
+Workflow: 
+1) `shm_open` - Crea/Apre l'oggetto condiviso. 
+   ```c
+   #include <sys/mman.h>
+   #include <fcntl.h>
+   int shm_open(const char *name, int oflag, mode_t mode)
+   ```
+   ![[Parametri shm_open.png]]
+2) `ftruncate` - Imposto la dimensione
+   ```c
+   int ftruncate(int fd, off_t lenght)
+   ```
+   I parametri sono il file descriptor dell'oggetto condiviso e la dimensione desiderata (ex `sizeof(int)`)
+3) `mmap` Mappa i file in memoria
+   ```c
+   void *mmap(void *addr, size_t lenght, int prot, int flags, int fd, off_t offset)
+   ```
+   - `addr` di solito null
+   - `lenght` Dimensione della mappatura in byte
+   - `prot` Protezione (ex `PROT_WRITE, PROT_READ` combinabili con `|`)
+   - `flags` modifiche visibili agli altri processi
+   - `fd` file descriptor dell'oggetto condiviso
+   - `offset` offset nel file da cui iniziare la mappatura
+1) Chiusura e Distruzione
+   ```c
+   int munmap(void *addr, size_t length);
+   int shm_unlink(const char *name);
+   ```
+   `shm_unlink` Rimuove il nome da `/dev/shm` ma la memoria effettiva in RAM verrà distrutta dal sistema operativo solamente quando tutti i processi che avevano mappato la variabile avranno fatto la `numap`.
+
+## 20) Semafori con Nome (POSIX)
+Il problema della memoria condivisa è che due processi scrivono sulla stessa variabile contemporaneamente, i dati si corrompono, per questo servono i semafori. 
+I semafori con nome si trovano in `/dev/shm` e possono essere aperti da processi non imparentati. 
+
+#### `sem_open` Creazione
+```c
+#include <semaphore.h>
+sem_t *open(const char *name, int oflag, mode_t mode, unsigned int value)
+```
+Parametri:
+- `name`: Nome del semaforo
+- `oflag`: Flag (`O_CREAT`)
+- `mode`: Permessi
+- `value`: valore iniziale (1 se usato come `mutex`)
+ 
+#### `sem_wait e sem_post`
+```c
+int sem_wait(sem_t *sem) //decrementa se a 0 si blocca
+int sem_post(sem_t *sem) //Incrementa, se c'erano processi bloccati ne sveglia uno
+```
+
+#### `sem_unlink` Distruzone
+```c
+int sem_unlink(const char *name)
+```
+Rimuove immediatamente il file dal system virtuale `dev/shm` impedendo che nuovi processi possano fare `sem_open` su quel nome
+La struttura dati nel kernel non viene deallocata finché tutti i processi che hanno già il semaforo aperto non chiamano `sem_close`
+
+## 21) Segnali - Interruzioni Software asincrone

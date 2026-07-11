@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "C Functions.md",
+                "file": "Varie.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "C Functions"
+              "title": "Varie"
             }
           },
           {
@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Varie.md",
+                "file": "Java.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Varie"
+              "title": "Java"
             }
           },
           {
@@ -63,8 +63,7 @@
               "title": "Domande Orali"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -226,13 +225,15 @@
       "bases:Create new base": false
     }
   },
-  "active": "a0fec5182c262646",
+  "active": "10b09ce34d4ff7c2",
   "lastOpenFiles": [
-    "Progetto C.md",
-    "Progetto Python.md",
-    "C Functions.md",
-    "Varie.md",
     "Domande Orali.md",
+    "Varie.md",
+    "images/Parametri shm_open.png",
+    "C Functions.md",
+    "Progetto Python.md",
+    "Java.md",
+    "Progetto C.md",
     "Data Structures.md",
     "Untitled",
     "images/testo vs binario.png",
