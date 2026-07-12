@@ -331,3 +331,81 @@ Per applicare poi le modifiche alla maschera che abbiamo creato, utilizziamo `si
 Passo la maschera alla funzione come parametro, quando chiamo la funzione, il programma si mette in pausa e i addormenta finché non arriva uno dei segnali indicati nella maschera. Appena ne arriva uno, il programma si sveglia e rimuove il segnale dalla coda e ricomincia. 
 
 Si chiama con info perché è la versione investigatori. Oltre alla maschera passo anche una struttura dati chiamata `siginfo_t`. Il sistema operativo la riempie di dettagli succulenti su quello che è successo (PID processo che ha inviato il segnale, Utente, Perché, dati allegati )
+
+## 21) Thread gestore dei Segnali 
+Thread preso per gestire i segnali e le concorrenze tra vari thread. 
+Quando si programma in multithreading, gestire i segnali in modo asincrono è ostico in quanto si possono usare poche funzioni thread safe come `write`.
+
+Nel `main` prima di creare qualsiasi thread, blocco i segnali che mi interessano usando `thread_sigmask()`. Creo un thread specifico, e gli do come compito l'usare un handler (funzione asincrona). FAccio una chiamata sincrona bloccante usando sigwait(). Il thread si mette a dormire finché non arriva il segnale, quando si sveglia, lo gestisce come una riga di codice sequenziale, potendo usare le funzioni non thread safe. 
+```c
+#include <stdio.h>
+#include <signal.h>
+#include <pthread.h>
+
+// Questa è la funzione che farà girare il nostro Thread Gestore
+void* signal_manager(void* arg) {
+    sigset_t *set = (sigset_t*) arg;
+    int sig;
+    
+    printf("Security: Sto chillando e aspettando segnali...\n");
+    // sigwait mette il thread in pausa finché non arriva un segnale dal set
+    sigwait(set, &sig); 
+    
+    printf("Security: Beccato il segnale %d! Ora chiudo baracca e burattini.\n", sig);
+    return NULL;
+}
+
+int main() {
+    sigset_t set;
+    pthread_t manager_thread;
+
+    // 1. Prepariamo la maschera per bloccare SIGINT (CTRL+C)
+    sigemptyset(&set);
+    sigaddset(&set, SIGINT);
+    
+    // 2. Blocchiamo il segnale per il thread principale (e per tutti i futuri)
+    pthread_sigmask(SIG_BLOCK, &set, NULL);
+    
+    // 3. Creiamo il thread gestore passandogli il set
+    pthread_create(&manager_thread, NULL, signal_manager, (void*)&set);
+    
+    // ... qui faresti partire gli altri thread operativi ...
+    
+    pthread_join(manager_thread, NULL);
+    return 0;
+}
+}
+```
+
+## 22) Segnali Standard vs Real-Time
+### Standard
+Sono segnali classici di UNIX come `sigint, sigkill, sigsegv`
+- Non hanno accodamento, se arrivano 3 segnali ne prende solo uno (il segnale viene segnato come pending tramite una maschera di bit)
+- Hanno ordine randomico, il kernel non specifica l'ordine in cui prende questi segnali 
+- Nessun Payload con informazioni
+### Real-Time
+Definiti dallo standard POSIX, sono introdotti per migliorare i vecchi segnali. 
+- Accodamento garantito: I segnali non vengono persi, vengono tutti messi in una coda del kernel e il processo li riceverà e gestirà tutti e 5
+- Priorità e ordine fisso: Vengono consegnati in ordine e numero, segnale più basso ha priorità maggiore rispetto al più alto, a parità di numero, vengono presi con una coda FIFO
+- Payload dei dati: Possono trasportare un carico di informazioni extra. Tramite la funzione si sistema `sigqueue()` puoi allegare al segnale un intero o un puntatore che il processo ricevente può leggere con `siginfo_t`
+## 23) Eccezioni: C vs Java vs python
+
+Un'eccezione è un evento anomalo che si verifica durante l'esecuzione del codice che interrompe il normale flusso d'esecuzione. 
+Se non catturi questa eccezione spiegando al programma cosa fare in caso, l'esecuzione si ferma e il programma crasha. 
+
+#### C
+In c le eccezioni non esistono. È un linguaggio low-level e quindi non ti da costrutti per gestirle. 
+- Se una funzione fallisce, ritorna un errore (spesso `-1` oppure `NULL`)
+- Il programmatore deve gestire questi dati di return tramite if e condizioni impostate appunto da esso. 
+
+#### Java
+Java ha tanti modi per gestire le eccezioni, super rigido e metodico. 
+- Si usa una struttura a blocchi chiamata `try-catch`. Nel blocco `try` si mette il codice rischioso, nel `catch`invece si mette il codice da eseguire nel caso ci sia un'eccezione.
+- Le eccezioni sono divise in 2 tipi:
+	1) Checked Exceptions: Sono le eccezioni prevedibili come errori di rete o file mancanti. Java ti obbliga a gestirle, se non vengono gestite il codice non compila. 
+	2) Unchecked Exceptions (Runtime): Sono gli errori causati dalla logica del codice, la loro gestione non è obbligatoria ma il programma va in crash. 
+
+#### python
+Python gestisce le eccezioni tramite la filosofia EAFP (Easier to Ask for Forgiveness than Permission). 
+- Invece di controllare prima se il file esiste, il codice prova ad aprirlo e se non c'è python lancia l'eccezione e tu poi la puoi gestire con il codice except. 
+- Python usa i blocchi `try` e `except` e aggiunge il blocco `else`. Il codice dentro else gira solo se nel blocco `try` è andato tutto perfetto senza eccezioni. Al contrario di Java come abbiamo detto non esistono eccezioni Checked, nessuna è obbligatoria da catturare ma il programma andrà appunto in crash in caso di mancata gestione. 

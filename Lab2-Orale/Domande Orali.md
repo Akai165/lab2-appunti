@@ -18,8 +18,8 @@
 - Funzionamento di fork() e come si usa il valore di ritorno
 - Scambio di dati tra padre e figlio 
 - Come si cre una pipe anonima
-- Perché si usano 2 interi per pipe anonima
-- Cosa succede se arrivano 2 segnali conteporaneamente
+- Perché si usano 2 interi per pipe anonima (i file descriptor che puntano allo stesso buffer temporaneo in ram)
+- Cosa succede se arrivano 2 segnali contemporaneamente
 - Esercizio programma Java
 
 ## Terzo candidato
