@@ -68,3 +68,4 @@ Quindi l'interfaccia tiene i termini generali di uno standard, invece le varie c
 - Non si può fare un'istanza di un'interfaccia. La classe deve essere sempre istanziata in una classe completa. `PortaUsbC oggetto = new CuffieBluetooth();`
 - Quando una classe usa la keyword `implements`, firma un contratto. È obblicata a scrivere codice per tutti i metodi previsti dall'interfaccia. 
 - multipla implementazione: In Java una classe può ereditare `extends` da una sola classe madre, ma può implementare infinite interfacce separate da virgola. 
+- 
